@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مستشفى الربيع - نظام إدارة السجلات</title>
+    <!-- Google Fonts: Cairo -->
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+    <!-- FontAwesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+
+    <!-- Header / Navbar -->
+    <header class="app-header">
+        <div class="header-container">
+            <div class="brand">
+                <i class="fa-solid fa-hospital header-icon"></i>
+                <h1>مستشفى الربيع</h1>
+            </div>
+            <div class="date-widget" id="dateWidget">
+                <i class="fa-regular fa-calendar-days"></i>
+                <span id="currentDateDisplay">--/--/----</span>
+            </div>
+            <div id="networkAccessInfo" class="no-print" style="display: none; background: rgba(0,0,0,0.1); padding: 0.5rem 1rem; border-radius: 8px; font-size: 0.9rem; align-items: center; gap: 0.5rem;">
+                <i class="fa-solid fa-wifi"></i> للهاتف: <span id="networkIpDisplay" style="font-weight:bold; letter-spacing: 1px;" dir="ltr"></span>
+            </div>
+            <div class="user-actions no-print" style="display: flex; gap: 0.5rem; align-items: center;">
+                <button type="button" id="openUsersModalBtn" class="btn btn-outline" style="border-color: #0d9488; color: #0d9488;"><i class="fa-solid fa-users-gear"></i> المستخدمين</button>
+                <button type="button" id="logoutBtn" class="btn btn-danger"><i class="fa-solid fa-arrow-right-from-bracket"></i> خروج</button>
+            </div>
+        </div>
+    </header>
+
+    <main class="app-main">
+        <div class="container">
+            
+            <!-- Controls Section (Hidden in print) -->
+            <section class="controls-section no-print" style="grid-template-columns: 1fr;">
+
+                <!-- Patient Entry Card -->
+                <div class="card patient-entry-card">
+                    <div class="card-header">
+                        <h2><i class="fa-solid fa-bed-pulse"></i> تسجيل مريض جديد</h2>
+                    </div>
+                    <div class="card-body">
+                        <form id="patientEntryForm" class="form-layout patient-grid">
+                            <div class="form-group">
+                                <label for="selectDoctor">الطبيب المعالج:</label>
+                                <div style="display: flex; gap: 0.5rem; align-items: stretch;">
+                                    <input type="text" id="selectDoctor" list="doctorOptions" placeholder="ابحث أو اختر طبيب..." required style="flex: 1;">
+                                    <datalist id="doctorOptions">
+                                        <!-- Options will be populated dynamically -->
+                                    </datalist>
+                                    <button type="button" id="openDoctorModalBtn" class="btn btn-primary" title="إضافة طبيب جديد"><i class="fa-solid fa-plus"></i></button>
+                                </div>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label for="patientName">اسم المريض:</label>
+                                <input type="text" id="patientName" placeholder="الاسم الكامل" required>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label for="patientAge">العمر:</label>
+                                <div style="display: flex; gap: 0.5rem; align-items: center;">
+                                    <input type="number" id="patientAge" placeholder="العمر" min="0" max="150" required style="flex: 1;">
+                                    <div style="display: flex; align-items: center; gap: 0.3rem; background: var(--bg-body); border: 1px solid var(--border-color); padding: 0.6rem 0.8rem; border-radius: var(--radius-md);">
+                                        <input type="checkbox" id="ageUnitMonths" style="width: auto; margin: 0; cursor: pointer; padding: 0;">
+                                        <label for="ageUnitMonths" style="margin: 0; cursor: pointer; font-size: 0.95rem; font-weight: 700;">أشهر</label>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label for="roomNumber">رقم الغرفة:</label>
+                                <div style="display: flex; gap: 0.5rem; align-items: stretch;">
+                                    <input type="text" id="roomNumber" placeholder="اختر غرفة من المخطط" required readonly style="flex: 1; cursor: pointer; background-color: #f1f5f9;">
+                                    <button type="button" id="openRoomMapBtn" class="btn btn-outline" title="عرض خريطة الغرف"><i class="fa-solid fa-map"></i> المخطط</button>
+                                </div>
+                            </div>
+                            
+                            <!-- Arrival time is generated automatically, but we can show it dynamically to the user if we want -->
+                            <div class="form-group full-width submit-btn-wrapper">
+                                <button type="submit" class="btn btn-success btn-large"><i class="fa-solid fa-check"></i> تسجيل وإضافة للجدول</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Daily Table Section -->
+            <section class="records-section">
+                
+                <!-- Print Header (Visible ONLY in print) -->
+                <div class="print-header only-print">
+                    <div class="print-brand">
+                        <i class="fa-solid fa-hospital print-icon"></i>
+                        <h2>مستشفى الربيع</h2>
+                        <p>سجل المرضى اليومي</p>
+                    </div>
+                    <div class="print-info">
+                        <p id="printDateTime">تاريخ ووقت الطباعة: <span></span></p>
+                    </div>
+                </div>
+
+                <div class="card records-card">
+                    <div class="card-header records-header">
+                        <div class="records-title" style="display:flex; align-items: center; gap: 1rem; flex-wrap: wrap;">
+                            <h2><i class="fa-solid fa-clipboard-list"></i> سجل الحالات ليوم:</h2>
+                            <input type="date" id="historyDatePicker" class="history-date no-print" style="padding: 0.5rem; border: 1px solid #e2e8f0; border-radius: 8px; font-family: inherit; font-weight: bold; color: #0d9488; background: #fff;">
+                            <span id="printDateTitle" class="only-print" style="font-weight: bold; font-size: 1.25rem;"></span>
+                        </div>
+                        <div class="records-actions no-print">
+                            <button id="printBtn" class="btn btn-outline"><i class="fa-solid fa-print"></i> طباعة السجل</button>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="search-container no-print" style="margin-bottom: 1rem; display: flex; gap: 0.5rem; align-items: center; background: #f8fafc; padding: 0.6rem 1rem; border-radius: 8px; border: 1px solid var(--border-color); box-shadow: inset 0 1px 3px rgba(0,0,0,0.05);">
+                            <i class="fa-solid fa-search" style="color: #64748b; font-size: 1.1rem;"></i>
+                            <input type="text" id="patientSearchInput" placeholder="ابحث باسم المريض..." style="flex: 1; border: none; background: transparent; outline: none; font-family: inherit; font-size: 1rem;">
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table" id="recordsTable">
+                                <thead>
+                                    <tr>
+                                        <th>اسم المريض</th>
+                                        <th>العمر</th>
+                                        <th>رقم الغرفة</th>
+                                        <th>وقت الوصول</th>
+                                        <th class="no-print">إجراءات</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <!-- Data injected via JS -->
+                                    <tr class="empty-row">
+                                        <td colspan="5">لا يوجد سجلات لهذا اليوم بعد.</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- Print Footer (Visible ONLY in print) -->
+    <div class="print-footer only-print">
+        <p>تم استخراج هذا السجل من نظام إدارة مستشفى الربيع الإلكتروني.</p>
+    </div>
+
+    <!-- Doctor Modal -->
+    <div id="doctorModal" class="modal">
+        <div class="modal-content card" style="max-width: 800px; width: 95%;">
+            <div class="card-header modal-header-flex">
+                <h2 style="margin: 0;"><i class="fa-solid fa-user-doctor"></i> إدارة الكادر الطبي</h2>
+                <span class="close-modal close-doctor-modal">&times;</span>
+            </div>
+            <div class="card-body" style="max-height: 80vh; overflow-y: auto;">
+                <form id="addDoctorModalForm" class="form-layout">
+                    <input type="hidden" id="editingDoctorIndex" value="">
+                    <div class="form-group">
+                        <label for="docModalName">اسم الطبيب:</label>
+                        <input type="text" id="docModalName" placeholder="مثال: د. أحمد محمد" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="docModalPhone">رقم الهاتف:</label>
+                        <input type="tel" id="docModalPhone" placeholder="مثال: 07700000000">
+                    </div>
+                    <div class="form-group">
+                        <label for="docModalCategory">الفئة / الاختصاص:</label>
+                        <input type="text" id="docModalCategory" placeholder="مثال: جراحة عامة، باطنية">
+                    </div>
+                    <div class="form-group full-width" style="display: flex; gap: 1rem;">
+                        <button type="submit" class="btn btn-primary" id="saveDoctorBtn" style="flex: 1;"><i class="fa-solid fa-plus"></i> إضافة وحفظ المحتوى</button>
+                        <button type="button" class="btn btn-outline" id="cancelEditDoctorBtn" style="display: none; flex: 1;"><i class="fa-solid fa-times"></i> إلغاء التعديل</button>
+                    </div>
+                </form>
+
+                <hr style="margin: 2rem 0; border: 0; border-top: 1px solid var(--border-color);">
+                
+                <h3 style="margin-bottom: 1rem;"><i class="fa-solid fa-list-ul"></i> قائمة الأطباء</h3>
+                <div class="table-responsive">
+                    <table class="table" id="doctorsTable">
+                        <thead>
+                            <tr>
+                                <th>اسم الطبيب</th>
+                                <th>رقم الهاتف</th>
+                                <th>الاختصاص</th>
+                                <th>إجراءات</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- Data injected via JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Room Map Modal -->
+    <div id="roomMapModal" class="modal">
+        <div class="modal-content card" style="max-width: 900px; width: 95%;">
+            <div class="card-header modal-header-flex">
+                <h2 style="margin: 0;"><i class="fa-solid fa-bed-pulse"></i> مخطط الغرف والأسِرّة</h2>
+                <span class="close-modal close-room-modal">&times;</span>
+            </div>
+            <div class="card-body" style="padding: 1.5rem; max-height: 80vh; overflow-y: auto;">
+                <div class="room-map-tabs">
+                    <button class="tab-btn active" data-target="floor1">الطابق الأول</button>
+                    <button class="tab-btn" data-target="floor2">الطابق الثاني</button>
+                    <button class="tab-btn" data-target="floorNew">الطابق الجديد</button>
+                </div>
+                
+                <div id="floor1" class="room-floor-tab active">
+                    <!-- rendering by JS -->
+                </div>
+                <div id="floor2" class="room-floor-tab">
+                </div>
+                <div id="floorNew" class="room-floor-tab">
+                </div>
+                
+                <div class="legend-box mt-4">
+                    <div class="legend-item"><span style="background: var(--success-color);"></span> متاح كلياً (فارغ)</div>
+                    <div class="legend-item"><span style="background: #eab308;"></span> متاح جزئياً (توجد أسرة شاغرة)</div>
+                    <div class="legend-item"><span style="background: var(--danger-color);"></span> ممتلئ</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Users Modal -->
+    <div id="usersModal" class="modal">
+        <div class="modal-content card" style="max-width: 800px; width: 95%;">
+            <div class="card-header modal-header-flex">
+                <h2 style="margin: 0;"><i class="fa-solid fa-users-gear"></i> إدارة المستخدمين</h2>
+                <span class="close-modal close-users-modal">&times;</span>
+            </div>
+            <div class="card-body" style="max-height: 80vh; overflow-y: auto;">
+                <form id="addUserForm" class="form-layout">
+                    <input type="hidden" id="editingUserId" value="">
+                    <div class="form-group">
+                        <label for="userNameInput">الاسم الكامل:</label>
+                        <input type="text" id="userNameInput" placeholder="مثال: د. محمد العراقي" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="userUsernameInput">اسم المستخدم (للدخول):</label>
+                        <input type="text" id="userUsernameInput" placeholder="مثال: mohammed99" required dir="ltr" style="text-align: left;">
+                    </div>
+                    <div class="form-group">
+                        <label for="userPasswordInput">كلمة المرور:</label>
+                        <input type="password" id="userPasswordInput" placeholder="كلمة المرور" required dir="ltr" style="text-align: left;">
+                    </div>
+                    <div class="form-group">
+                        <label for="userRoleInput">الصلاحية / الاختصاص:</label>
+                        <select id="userRoleInput" class="form-control" style="padding: 0.75rem; border: 1px solid #cbd5e1; border-radius: 0.5rem; font-family: inherit; width: 100%;" required>
+                            <option value="admin">مدير نظام (Admin)</option>
+                            <option value="doctor">طبيب (Doctor)</option>
+                            <option value="resident">طبيب مقيم (Resident)</option>
+                            <option value="lab">مختبر (Lab)</option>
+                            <option value="accountant">محاسب (Accountant)</option>
+                            <option value="operations">عمليات / مشاهدة (Operations)</option>
+                        </select>
+                    </div>
+                    <div class="form-group full-width" style="display: flex; gap: 1rem;">
+                        <button type="submit" class="btn btn-primary" id="saveUserBtn" style="flex: 1;"><i class="fa-solid fa-plus"></i> إضافة وحفظ</button>
+                        <button type="button" class="btn btn-outline" id="cancelEditUserBtn" style="display: none; flex: 1;"><i class="fa-solid fa-times"></i> إلغاء التعديل</button>
+                    </div>
+                </form>
+
+                <hr style="margin: 2rem 0; border: 0; border-top: 1px solid var(--border-color);">
+                
+                <h3 style="margin-bottom: 1rem;"><i class="fa-solid fa-list-ul"></i> قائمة المستخدمين</h3>
+                <div class="table-responsive">
+                    <table class="table" id="usersTable">
+                        <thead>
+                            <tr>
+                                <th>الاسم الكامل</th>
+                                <th>اسم الدخول</th>
+                                <th>الاختصاص</th>
+                                <th>إجراءات</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- Data injected via JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
